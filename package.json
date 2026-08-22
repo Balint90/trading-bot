@@ -5,10 +5,18 @@
   "type": "module",
   "description": "Modular event-driven cryptocurrency paper trading bot with Bybit and Binance kline feeds.",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "pnpm build:server && pnpm build:web",
+    "build:server": "tsc -p tsconfig.json",
+    "build:web": "pnpm --dir web build",
+    "typecheck": "pnpm typecheck:server && pnpm typecheck:web",
+    "typecheck:server": "tsc -p tsconfig.json --noEmit",
+    "typecheck:web": "pnpm --dir web typecheck",
     "dev": "tsx watch src/index.ts",
+    "dev:server": "tsx watch src/index.ts",
+    "dev:web": "pnpm --dir web dev",
     "start": "node dist/index.js",
+    "start:test": "node dist/index.js -test",
+    "dev:test": "tsx watch src/index.ts -test",
     "test": "tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js",
     "check": "pnpm typecheck && pnpm test"
   },
@@ -16,12 +24,17 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@fastify/static": "^10.1.3",
+    "@fastify/websocket": "^11.3.0",
+    "better-sqlite3": "^13.0.3",
     "dotenv": "^17.2.3",
+    "fastify": "^5.12.1",
     "pino": "^9.9.5",
     "ws": "^8.18.3",
     "zod": "^4.1.12"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^24.10.1",
     "@types/ws": "^8.18.1",
     "tsx": "^4.20.6",

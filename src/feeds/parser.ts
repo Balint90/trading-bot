@@ -48,11 +48,20 @@ const binanceEnvelopeSchema = z.union([
 ]);
 
 function bybitInterval(value: string): CandleInterval | undefined {
-  return value === "1" ? "1m" : value === "60" ? "1h" : undefined;
+  const intervals: Record<string, CandleInterval> = {
+    "1": "1m",
+    "60": "1h",
+    "240": "4h",
+    D: "1d",
+    W: "1w",
+  };
+  return intervals[value];
 }
 
 function supportedInterval(value: string): CandleInterval | undefined {
-  return value === "1m" || value === "1h" ? value : undefined;
+  return value === "1m" || value === "1h" || value === "4h" || value === "1d" || value === "1w"
+    ? value
+    : undefined;
 }
 
 function parseBybit(payload: unknown): Candle[] {
@@ -133,4 +142,3 @@ export function parseKlineMessage(exchange: Exchange, rawMessage: string): Candl
   const payload: unknown = JSON.parse(rawMessage);
   return exchange === "bybit" ? parseBybit(payload) : parseBinance(payload);
 }
-

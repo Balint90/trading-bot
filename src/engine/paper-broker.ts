@@ -5,6 +5,7 @@ import type {
   BrokerSnapshot,
   Candle,
   ClosedPosition,
+  Currency,
   LimitOrderRequest,
   MarketOrderRequest,
   Order,
@@ -20,6 +21,11 @@ export interface PaperBrokerOptions {
   feeRate?: number;
   /** Fraction applied adversely to market orders, e.g. 0.0002 is 2 bps. */
   slippageRate?: number;
+  portfolioId?: string;
+  baseCurrency?: Currency;
+  defaultStrategyId?: string;
+  initialPositions?: Position[];
+  initialOrders?: Order[];
 }
 
 const EPSILON = 1e-12;
@@ -43,8 +49,8 @@ export class PaperBroker {
   private readonly candleListener = (candle: Candle): void => this.handleCandle(candle);
 
   constructor(private readonly options: PaperBrokerOptions) {
-    if (!Number.isFinite(options.initialBalance) || options.initialBalance <= 0) {
-      throw new Error("initialBalance must be a positive finite number");
+    if (!Number.isFinite(options.initialBalance) || options.initialBalance < 0) {
+      throw new Error("initialBalance must be a non-negative finite number");
     }
     this.feeRate = options.feeRate ?? 0.001;
     this.slippageRate = options.slippageRate ?? 0;
@@ -52,6 +58,12 @@ export class PaperBroker {
       throw new Error("feeRate and slippageRate cannot be negative");
     }
     this.balance = options.initialBalance;
+    for (const order of options.initialOrders ?? []) this.orders.set(order.id, cloneOrder(order));
+    for (const position of options.initialPositions ?? []) {
+      const symbol = position.symbol.toUpperCase();
+      this.positions.set(symbol, clonePosition(position));
+      this.latestPrices.set(symbol, position.marketPrice);
+    }
   }
 
   start(): void {
@@ -153,6 +165,8 @@ export class PaperBroker {
       equity: this.balance + marketValue,
       openOrders: this.getOpenOrders(),
       positions,
+      portfolioId: this.options.portfolioId ?? "default",
+      baseCurrency: this.options.baseCurrency ?? "USD",
     };
   }
 
@@ -227,6 +241,8 @@ export class PaperBroker {
       status: "OPEN",
       createdAt: now,
       updatedAt: now,
+      portfolioId: this.options.portfolioId ?? "default",
+      strategyId: request.strategyId ?? this.options.defaultStrategyId ?? "manual",
     };
   }
 
@@ -272,6 +288,8 @@ export class PaperBroker {
         unrealizedPnl: 0,
         openedAt: now,
         updatedAt: now,
+        portfolioId: this.options.portfolioId ?? "default",
+        strategyId: order.strategyId,
       };
       this.positions.set(order.symbol, position);
       this.options.eventBus.emit("position:opened", clonePosition(position));
@@ -341,6 +359,7 @@ export class PaperBroker {
       symbol: position.symbol,
       side: "SELL",
       quantity: position.quantity,
+      strategyId: position.strategyId,
     };
     const order = this.createOrder(request);
     this.orders.set(order.id, order);

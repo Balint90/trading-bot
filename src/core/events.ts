@@ -3,16 +3,17 @@ import { EventEmitter } from "node:events";
 import type {
   Candle,
   ClosedPosition,
-  Exchange,
+  MarketDataSource,
   Order,
   Position,
+  StrategyEvaluation,
 } from "./types.js";
 
 export interface TradingEventMap {
   "candle:update": [candle: Candle];
   "candle:closed": [candle: Candle];
-  "feed:connected": [exchange: Exchange];
-  "feed:disconnected": [exchange: Exchange, code: number, reason: string];
+  "feed:connected": [source: MarketDataSource];
+  "feed:disconnected": [source: MarketDataSource, code: number, reason: string];
   "feed:error": [error: Error];
   "order:created": [order: Order];
   "order:filled": [order: Order];
@@ -21,6 +22,7 @@ export interface TradingEventMap {
   "position:opened": [position: Position];
   "position:updated": [position: Position];
   "position:closed": [position: ClosedPosition];
+  "strategy:evaluated": [evaluation: StrategyEvaluation];
   "strategy:error": [strategyName: string, error: Error];
 }
 
@@ -58,4 +60,3 @@ export class TradingEventBus {
     return this.emitter.emit(eventName, ...args);
   }
 }
-

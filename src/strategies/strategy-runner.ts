@@ -1,6 +1,6 @@
 import type { TradingEventBus } from "../core/events.js";
 import type { Candle } from "../core/types.js";
-import type { TradingStrategy } from "./base.strategy.js";
+import type { StrategyContext, TradingStrategy } from "./base.strategy.js";
 
 function toError(value: unknown): Error {
   return value instanceof Error ? value : new Error(String(value));
@@ -9,14 +9,7 @@ function toError(value: unknown): Error {
 export class StrategyRunner {
   private attached = false;
   private readonly candleListener = (candle: Candle): void => {
-    try {
-      const evaluation = this.strategy.onCandle(candle);
-      void Promise.resolve(evaluation).catch((error: unknown) => {
-        this.eventBus.emit("strategy:error", this.strategy.name, toError(error));
-      });
-    } catch (error) {
-      this.eventBus.emit("strategy:error", this.strategy.name, toError(error));
-    }
+    void this.evaluate(candle, { allowTrading: true, source: "stream" });
   };
 
   constructor(
@@ -34,5 +27,21 @@ export class StrategyRunner {
     if (!this.attached) return;
     this.eventBus.off("candle:closed", this.candleListener);
     this.attached = false;
+  }
+
+  async prime(candles: Candle[]): Promise<void> {
+    const sorted = [...candles].sort((left, right) => left.timestamp - right.timestamp);
+    for (const candle of sorted) {
+      await this.evaluate(candle, { allowTrading: false, source: "history" });
+    }
+  }
+
+  private async evaluate(candle: Candle, context: StrategyContext): Promise<void> {
+    try {
+      const evaluation = await this.strategy.onCandle(candle, context);
+      if (evaluation) this.eventBus.emit("strategy:evaluated", evaluation);
+    } catch (error) {
+      this.eventBus.emit("strategy:error", this.strategy.name, toError(error));
+    }
   }
 }

@@ -27,6 +27,9 @@ const defaultUrls: Record<Exchange, string> = {
 const bybitInterval: Record<CandleInterval, string> = {
   "1m": "1",
   "1h": "60",
+  "4h": "240",
+  "1d": "D",
+  "1w": "W",
 };
 
 function toError(value: unknown): Error {
