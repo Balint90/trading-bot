@@ -1,3 +1,44 @@
+# Paper Trading Bot
+
+A paper trading app with a local dashboard, built with Node.js, TypeScript and React. It follows real market prices, but every order is simulated on your own machine. No real money is involved.
+
+> For learning and simulation only. This is not financial advice.
+
+*Magyar leírás: [lejjebb](#paper-trading-bot--dashboard)*
+
+## Features
+
+- Live crypto prices from Bybit or Binance over WebSocket, or a synthetic feed for quick testing
+- Optional daily US stock and ETF data from Alpaca (read-only)
+- Separate virtual portfolios for intraday, swing and long-term DCA (dollar-cost averaging) strategies, plus a cash reserve
+- Fees, slippage, stop-loss and take-profit in the simulated broker
+- SQLite ledger with FIFO lots, so state survives a restart
+- React dashboard with price charts, portfolio values, orders and a DCA versus buy-and-hold backtest
+- Live execution is blocked on purpose: `--execution=live` stops with an error
+
+## Tech stack
+
+- Backend: Node.js, TypeScript, Fastify, WebSocket, SQLite, Zod, Pino
+- Frontend: React, Vite, Lightweight Charts
+- Tests: Node.js test runner
+
+## Getting started
+
+You need Node.js 20 or newer and a recent version of pnpm.
+
+```bash
+pnpm install
+cp .env.example .env
+pnpm check        # type check and tests
+pnpm build
+pnpm start:test   # synthetic data
+pnpm start        # live prices, simulated orders
+```
+
+The dashboard runs at `http://127.0.0.1:3000`. API keys are only needed for the optional Alpaca data, and they belong in the `.env` file, which Git ignores.
+
+---
+
 # Paper Trading Bot + Dashboard
 
 Moduláris Node.js + TypeScript paper-trading alkalmazás helyi React dashboarddal. Publikus Bybit/Binance kriptoárakat, opcionálisan pedig Alpaca részvény/ETF piaci adatot fogad; minden megbízást helyben, virtuálisan hajt végre.
